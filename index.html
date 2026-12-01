@@ -6,6 +6,20 @@
 <meta name="robots" content="noindex">
 <title>預約領藥｜好牧人藥局</title>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+  // 頁面還在「載入中」時發生錯誤（例如 CONFIG 少了逗號），直接把錯誤顯示出來，不會一直轉圈
+  (function () {
+    function show(msg) {
+      var load = document.getElementById('loading'), box = document.getElementById('fatal');
+      if (!load || load.hidden || !box) return;
+      load.hidden = true;
+      box.textContent = '預約頁出了問題，請把這個畫面截圖給藥局。（' + msg + '）';
+      box.hidden = false;
+    }
+    window.addEventListener('error', function (e) { show((e && e.message ? e.message : '未知錯誤') + (e && e.lineno ? '，第 ' + e.lineno + ' 行' : '')); });
+    window.addEventListener('unhandledrejection', function (e) { show(e && e.reason && e.reason.message ? e.reason.message : String(e && e.reason)); });
+  })();
+</script>
 <style>
   :root {
     --brand: #0F6E56;
@@ -174,10 +188,14 @@
 </main>
 
 <script>
+// 只改單引號 ' ' 裡面的內容，每一行最後的逗號要保留
+// LIFF_ID：LINE Developers → LIFF 分頁的 LIFF ID
+// API_URL：預約 API 部署後的網址（…/exec）
+// OA_BASIC_ID：官方帳號的 Basic ID（@ 開頭），用於「加入好友」按鈕
 const CONFIG = {
-  LIFF_ID: '2012902698-kiZ8YC8y'                     
-  API_URL: 'https://script.google.com/macros/s/AKfycbzc0FPd9d-Rq2p14dWTnQAO6zFQnWGhZ-Zuhcq085NPqWrpWYkONHyBRaXI45F--VAtQA/exec'
-  OA_BASIC_ID: '@479rqxwm'
+  LIFF_ID: '2012902698-kiZ8YC8y',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzc0FPd9d-Rq2p14dWTnQAO6zFQnWGhZ-Zuhcq085NPqWrpWYkONHyBRaXI45F--VAtQA/exec',
+  OA_BASIC_ID: '@479rqxwm',
   STORES: ['自立店', '澄清店', '江楠店'],
   SUBSTITUTION_OPTIONS: ['是，同意藥師替換同成分/同劑量藥品', '否，請通知我領回藥單'],
   MAX_PHOTOS: 3,
@@ -439,12 +457,18 @@ async function start() {
     $('form').hidden = false;
     return;
   }
+  if (/^YOUR_|^$/.test(CONFIG.LIFF_ID) || /^YOUR_|^$/.test(CONFIG.API_URL)) {
+    showFatal('預約頁還沒設定完成：請在 index.html 的 CONFIG 填入 LIFF_ID 和 API_URL。');
+    return;
+  }
   if (!window.liff) {
     showFatal('無法載入 LINE 元件，請確認網路連線後重新開啟。');
     return;
   }
+  const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
   try {
-    await liff.init({ liffId: CONFIG.LIFF_ID });
+    await withTimeout(liff.init({ liffId: CONFIG.LIFF_ID }), 15000,
+      'LINE 元件初始化逾時，請確認 LIFF ID（' + CONFIG.LIFF_ID + '）正確，且 LIFF 的 Endpoint URL 和這個頁面網址一致');
     if (!liff.isLoggedIn()) {
       liff.login({ redirectUri: location.href });
       return;
@@ -454,7 +478,7 @@ async function start() {
       return;
     }
     try {
-      const f = await liff.getFriendship();
+      const f = await withTimeout(liff.getFriendship(), 5000, 'friendship timeout');
       if (f && f.friendFlag === false) $('friend-banner').hidden = false;
     } catch (_) { /* LIFF 未連結官方帳號時取不到好友狀態，略過 */ }
     $('loading').hidden = true;
