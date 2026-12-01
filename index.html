@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>預約領藥｜好牧人藥局</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root {
+    --brand: #0F6E56;
+    --brand-soft: #E1F5EE;
+    --text: #1f2a27;
+    --muted: #5f6b67;
+    --line: #d9e2df;
+    --danger: #b3261e;
+    --bg: #f6f8f7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    font-size: 17px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
+  main { max-width: 560px; margin: 0 auto; padding: 0 16px calc(32px + env(safe-area-inset-bottom)); }
+  header.top { padding: 20px 0 8px; }
+  header.top .brand { color: var(--brand); font-weight: 600; font-size: 15px; }
+  header.top h1 { margin: 2px 0 0; font-size: 24px; }
+  header.top p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 14px; }
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  label.title, .title { display: block; font-weight: 600; margin-bottom: 6px; }
+  .req { color: var(--danger); margin-left: 2px; }
+  .hint { color: var(--muted); font-size: 14px; margin: -2px 0 8px; }
+  input[type=text], input[type=tel], input[type=date], textarea {
+    width: 100%; font: inherit; color: inherit; padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: 10px; background: #fff; appearance: none; -webkit-appearance: none; min-height: 50px; }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 1px; border-color: var(--brand); }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .seg label, .choice label { display: flex; align-items: center; justify-content: center; text-align: center;
+    min-height: 50px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: #fff; }
+  .choice { display: grid; gap: 8px; }
+  .choice label { justify-content: flex-start; text-align: left; }
+  .seg input, .choice input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label.is-checked, .choice label.is-checked { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); }
+  .seg label.is-checked span, .choice label.is-checked span { font-weight: 600; }
+  .seg label:has(input:focus-visible), .choice label:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .photo { position: relative; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: #eef2f0; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo button { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; border-radius: 50%; border: 0;
+    background: rgba(0,0,0,.6); color: #fff; font-size: 18px; line-height: 32px; padding: 0; cursor: pointer; }
+  .add-photo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    aspect-ratio: 3 / 4; border: 1.5px dashed var(--brand); border-radius: 10px; color: var(--brand); background: #fff; cursor: pointer; font-size: 15px; }
+  .add-photo .plus { font-size: 30px; line-height: 1; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; }
+  .consent input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--brand); }
+  .err { color: var(--danger); font-size: 14px; margin-top: 6px; display: none; }
+  .field.invalid .err { display: block; }
+  .field.invalid input, .field.invalid textarea { border-color: var(--danger); }
+  .btn { display: block; width: 100%; min-height: 54px; border: 0; border-radius: 12px; font: inherit; font-weight: 600;
+    background: var(--brand); color: #fff; cursor: pointer; margin-top: 18px; }
+  .btn[disabled] { opacity: .55; cursor: default; }
+  .btn.ghost { background: #fff; color: var(--brand); border: 1px solid var(--brand); }
+  .banner { border-radius: 10px; padding: 10px 12px; font-size: 15px; margin-top: 14px; }
+  .banner.warn { background: #FAEEDA; color: #633806; }
+  .banner.info { background: var(--brand-soft); color: #085041; }
+  .banner.error { background: #FCEBEB; color: #791F1F; }
+  .center { text-align: center; }
+  .done-icon { width: 64px; height: 64px; border-radius: 50%; background: var(--brand-soft); color: var(--brand);
+    display: flex; align-items: center; justify-content: center; font-size: 34px; margin: 8px auto 6px; }
+  .booking-id { font-size: 26px; font-weight: 700; letter-spacing: 1px; color: var(--brand); margin: 4px 0; }
+  .muted { color: var(--muted); }
+  .small { font-size: 14px; }
+  [hidden] { display: none !important; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand">好牧人藥局</div>
+    <h1>處方箋預約領藥</h1>
+    <p>上傳處方箋後，藥師調劑完成會用 LINE 通知您。</p>
+  </header>
+
+  <div id="preview-banner" class="banner warn" hidden>預覽模式：不會真的送出資料。</div>
+  <div id="friend-banner" class="banner warn" hidden>
+    您還沒有加入好牧人藥局的 LINE 好友，加入後才收得到領藥通知。
+    <button type="button" id="add-friend" class="btn ghost" style="margin-top:10px">加入好友</button>
+  </div>
+
+  <div id="loading" class="card center muted">載入中…</div>
+  <div id="fatal" class="banner error" hidden></div>
+
+  <form id="form" novalidate hidden>
+    <div class="card">
+      <div class="field" data-field="store">
+        <span class="title">領藥門市<span class="req">*</span></span>
+        <div class="seg" id="store-options"></div>
+        <div class="err">請選擇領藥門市</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field" data-field="name">
+        <label class="title" for="name">病患姓名<span class="req">*</span></label>
+        <input type="text" id="name" name="name" maxlength="30" autocomplete="name" required>
+        <div class="err">請填寫病患姓名</div>
+      </div>
+      <div class="field" data-field="idNumber">
+        <label class="title" for="idNumber">身分證字號<span class="req">*</span></label>
+        <div class="hint">居留證號碼也可以</div>
+        <input type="text" id="idNumber" name="idNumber" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" required>
+        <div class="err">身分證字號格式不正確，請再確認</div>
+      </div>
+      <div class="field" data-field="birthday">
+        <label class="title" for="birthday">出生年月日<span class="req">*</span></label>
+        <input type="date" id="birthday" name="birthday" min="1900-01-01" required>
+        <div class="err">請填寫正確的出生日期</div>
+      </div>
+      <div class="field" data-field="phone">
+        <label class="title" for="phone">聯絡電話<span class="req">*</span></label>
+        <input type="tel" id="phone" name="phone" maxlength="12" inputmode="tel" autocomplete="tel" placeholder="0912345678" required>
+        <div class="err">請填寫正確的電話號碼（例如 0912345678）</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field" data-field="substitution">
+        <span class="title">如果原處方藥品缺貨<span class="req">*</span></span>
+        <div class="choice" id="substitution-options"></div>
+        <div class="err">請選擇一個選項</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field" data-field="photos">
+        <span class="title">處方箋照片<span class="req">*</span></span>
+        <div class="hint">請拍清楚整張處方箋，最多 3 張。</div>
+        <div class="photos" id="photos"></div>
+        <input type="file" id="photo-input" accept="image/*" multiple class="sr-only" tabindex="-1">
+        <div class="err" id="photos-err">請至少上傳 1 張處方箋照片</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="field" data-field="note">
+        <label class="title" for="note">備註</label>
+        <textarea id="note" name="note" maxlength="200" placeholder="想告訴藥師的事，例如希望領藥的時間（選填）"></textarea>
+      </div>
+      <div class="field" data-field="consent">
+        <label class="consent">
+          <input type="checkbox" id="consent" name="consent" required>
+          <span>我同意好牧人藥局蒐集以上個人資料與處方箋影像，僅用於本次調劑、領藥通知與相關聯繫。</span>
+        </label>
+        <div class="err">請勾選同意後再送出</div>
+      </div>
+    </div>
+
+    <div id="submit-error" class="banner error" hidden></div>
+    <button type="submit" class="btn" id="submit">送出預約</button>
+  </form>
+
+  <section id="done" class="card center" hidden>
+    <div class="done-icon" aria-hidden="true">✓</div>
+    <h2 style="margin:0">預約已送出</h2>
+    <div class="muted small" style="margin-top:6px">預約編號</div>
+    <div class="booking-id" id="booking-id"></div>
+    <p id="done-store" style="margin:4px 0 0"></p>
+    <p class="muted small">藥師調劑完成後，會用 LINE 通知您來領藥。<br>有任何問題，直接在聊天室留言給藥師就可以。</p>
+    <button type="button" class="btn" id="close">回到聊天室</button>
+  </section>
+</main>
+
+<script>
+const CONFIG = {
+  LIFF_ID: '2012902698-kiZ8YC8y'                     
+  API_URL: 'https://script.google.com/macros/s/AKfycbzc0FPd9d-Rq2p14dWTnQAO6zFQnWGhZ-Zuhcq085NPqWrpWYkONHyBRaXI45F--VAtQA/exec'
+  OA_BASIC_ID: '@479rqxwm'
+  STORES: ['自立店', '澄清店', '江楠店'],
+  SUBSTITUTION_OPTIONS: ['是，同意藥師替換同成分/同劑量藥品', '否，請通知我領回藥單'],
+  MAX_PHOTOS: 3,
+  MAX_EDGE: 1600,      // 照片長邊壓到 1600px
+  JPEG_QUALITY: 0.8
+};
+
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+const $ = (id) => document.getElementById(id);
+const state = { photos: [], submitting: false };
+
+// ---------- 身分證／居留證檢核 ----------
+const LETTER_CODES = { A:10,B:11,C:12,D:13,E:14,F:15,G:16,H:17,I:34,J:18,K:19,L:20,M:21,N:22,O:35,P:23,Q:24,R:25,S:26,T:27,U:28,V:29,W:32,X:30,Y:31,Z:33 };
+function isValidTwId(raw) {
+  const id = String(raw || '').trim().toUpperCase();
+  if (/^[A-Z][A-D]\d{8}$/.test(id)) return true;          // 舊式居留證：只檢查格式
+  if (!/^[A-Z][1289]\d{8}$/.test(id)) return false;       // 身分證（1、2）與新式居留證（8、9）
+  const code = LETTER_CODES[id[0]];
+  const weights = [8, 7, 6, 5, 4, 3, 2, 1, 1];
+  let sum = Math.floor(code / 10) + (code % 10) * 9;
+  for (let i = 0; i < 9; i++) sum += Number(id[i + 1]) * weights[i];
+  return sum % 10 === 0;
+}
+function normalizePhone(raw) { return String(raw || '').replace(/[^\d]/g, ''); }
+function isValidPhone(raw) { return /^0\d{8,9}$/.test(normalizePhone(raw)); }
+function isValidBirthday(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(v + 'T00:00:00');
+  return !isNaN(d) && d.getFullYear() >= 1900 && d <= new Date();
+}
+
+// ---------- 畫面 ----------
+function buildOptions() {
+  $('store-options').innerHTML = '';
+  CONFIG.STORES.forEach((s) => {
+    const label = document.createElement('label');
+    label.innerHTML = '<input type="radio" name="store" required><span></span>';
+    label.querySelector('input').value = s;
+    label.querySelector('span').textContent = s;
+    $('store-options').appendChild(label);
+  });
+  $('substitution-options').innerHTML = '';
+  CONFIG.SUBSTITUTION_OPTIONS.forEach((s) => {
+    const label = document.createElement('label');
+    label.innerHTML = '<input type="radio" name="substitution" required><span></span>';
+    label.querySelector('input').value = s;
+    label.querySelector('span').textContent = s;
+    $('substitution-options').appendChild(label);
+  });
+  $('birthday').max = new Date().toISOString().slice(0, 10);
+}
+
+function renderPhotos() {
+  const box = $('photos');
+  box.innerHTML = '';
+  state.photos.forEach((p, i) => {
+    const div = document.createElement('div');
+    div.className = 'photo';
+    const img = document.createElement('img');
+    img.src = p.dataUrl; img.alt = '處方箋照片 ' + (i + 1);
+    const del = document.createElement('button');
+    del.type = 'button'; del.setAttribute('aria-label', '移除第 ' + (i + 1) + ' 張'); del.textContent = '×';
+    del.onclick = () => { state.photos.splice(i, 1); renderPhotos(); };
+    div.append(img, del);
+    box.appendChild(div);
+  });
+  if (state.photos.length < CONFIG.MAX_PHOTOS) {
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'add-photo';
+    add.innerHTML = '<span class="plus" aria-hidden="true">＋</span><span>新增照片</span>';
+    add.onclick = () => $('photo-input').click();
+    box.appendChild(add);
+  }
+}
+
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('無法讀取這張照片'));
+    img.src = url;
+  });
+}
+
+async function compressImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+    const scale = Math.min(1, CONFIG.MAX_EDGE / Math.max(w0, h0));
+    const w = Math.round(w0 * scale), h = Math.round(h0 * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', CONFIG.JPEG_QUALITY);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+$('photo-input').addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  const room = CONFIG.MAX_PHOTOS - state.photos.length;
+  if (files.length > room) alertInline('photos', '最多只能上傳 ' + CONFIG.MAX_PHOTOS + ' 張，已保留前 ' + room + ' 張。');
+  for (const f of files.slice(0, room)) {
+    try {
+      state.photos.push({ dataUrl: await compressImage(f) });
+    } catch (err) {
+      alertInline('photos', err.message || '照片處理失敗，請換一張再試');
+    }
+  }
+  renderPhotos();
+  if (state.photos.length) setInvalid('photos', false);
+});
+
+function alertInline(field, msg) {
+  const el = document.querySelector('[data-field="' + field + '"] .err');
+  if (el) { el.textContent = msg; setInvalid(field, true); }
+}
+function setInvalid(field, bad) {
+  const el = document.querySelector('[data-field="' + field + '"]');
+  if (el) el.classList.toggle('invalid', bad);
+}
+
+// 使用者修改欄位時清掉錯誤
+document.addEventListener('input', (e) => {
+  const f = e.target.closest('[data-field]');
+  if (f) f.classList.remove('invalid');
+});
+document.addEventListener('change', (e) => {
+  // 用 class 標示已選的選項（較舊的手機瀏覽器不支援 CSS :has）
+  if (e.target.type === 'radio') {
+    document.querySelectorAll('input[name="' + e.target.name + '"]').forEach((r) => {
+      r.closest('label').classList.toggle('is-checked', r.checked);
+    });
+  }
+  const f = e.target.closest('[data-field]');
+  if (f && f.dataset.field !== 'photos') f.classList.remove('invalid');
+});
+$('idNumber').addEventListener('blur', (e) => { e.target.value = e.target.value.trim().toUpperCase(); });
+
+function collect() {
+  const form = $('form');
+  return {
+    store: (form.querySelector('input[name=store]:checked') || {}).value || '',
+    name: $('name').value.trim(),
+    idNumber: $('idNumber').value.trim().toUpperCase(),
+    birthday: $('birthday').value,
+    phone: normalizePhone($('phone').value),
+    substitution: (form.querySelector('input[name=substitution]:checked') || {}).value || '',
+    note: $('note').value.trim(),
+    consent: $('consent').checked
+  };
+}
+
+function validate(d) {
+  const checks = {
+    store: !!d.store,
+    name: d.name.length > 0,
+    idNumber: isValidTwId(d.idNumber),
+    birthday: isValidBirthday(d.birthday),
+    phone: isValidPhone(d.phone),
+    substitution: !!d.substitution,
+    photos: state.photos.length > 0,
+    consent: d.consent
+  };
+  if (!checks.photos) $('photos-err').textContent = '請至少上傳 1 張處方箋照片';
+  let first = null;
+  Object.keys(checks).forEach((k) => {
+    setInvalid(k, !checks[k]);
+    if (!checks[k] && !first) first = k;
+  });
+  if (first) {
+    const el = document.querySelector('[data-field="' + first + '"]');
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const input = el.querySelector('input:not([type=file]), textarea');
+    if (input && input.type !== 'radio') input.focus({ preventScroll: true });
+  }
+  return !first;
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (state.submitting) return;
+  $('submit-error').hidden = true;
+  const data = collect();
+  if (!validate(data)) return;
+
+  state.submitting = true;
+  const btn = $('submit');
+  btn.disabled = true; btn.textContent = '送出中，請稍候…';
+  try {
+    let result;
+    if (PREVIEW) {
+      await new Promise((r) => setTimeout(r, 800));
+      result = { ok: true, bookingId: 'ZL' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-001', store: data.store };
+    } else {
+      const decoded = liff.getDecodedIDToken();
+      if (!decoded || decoded.exp * 1000 < Date.now() + 30 * 1000) {
+        throw new Error('頁面停留太久，登入已逾時。請關閉這個頁面，再從選單重新開啟預約。');
+      }
+      const payload = Object.assign({}, data, {
+        action: 'createBooking',
+        idToken: liff.getIDToken(),
+        photos: state.photos.map((p) => p.dataUrl.split(',')[1])
+      });
+      // 不設定 Content-Type（預設 text/plain），避免瀏覽器先送 OPTIONS 預檢，Apps Script 無法回應預檢
+      const res = await fetch(CONFIG.API_URL, { method: 'POST', body: JSON.stringify(payload) });
+      if (!res.ok) throw new Error('連線失敗（' + res.status + '），請稍後再試。');
+      result = await res.json();
+    }
+    if (!result.ok) throw new Error(result.error || '送出失敗，請稍後再試。');
+    showDone(result);
+  } catch (err) {
+    $('submit-error').textContent = err.message || '送出失敗，請稍後再試，或直接在聊天室留言給藥師。';
+    $('submit-error').hidden = false;
+    $('submit-error').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    btn.disabled = false; btn.textContent = '送出預約';
+    state.submitting = false;
+  }
+});
+
+function showDone(result) {
+  $('form').hidden = true;
+  $('friend-banner').hidden = true;
+  $('booking-id').textContent = result.bookingId;
+  $('done-store').textContent = '領藥門市：' + (result.store || '');
+  $('done').hidden = false;
+  window.scrollTo({ top: 0 });
+}
+
+$('close').addEventListener('click', () => {
+  if (!PREVIEW && window.liff && liff.isInClient()) liff.closeWindow();
+  else location.reload();
+});
+
+$('add-friend').addEventListener('click', () => {
+  const url = 'https://line.me/R/ti/p/' + encodeURIComponent(CONFIG.OA_BASIC_ID);
+  if (!PREVIEW && window.liff) liff.openWindow({ url, external: false });
+  else window.open(url, '_blank');
+});
+
+function showFatal(msg) {
+  $('loading').hidden = true;
+  $('form').hidden = true;
+  $('fatal').textContent = msg;
+  $('fatal').hidden = false;
+}
+
+async function start() {
+  buildOptions();
+  renderPhotos();
+  if (PREVIEW) {
+    $('preview-banner').hidden = false;
+    $('loading').hidden = true;
+    $('form').hidden = false;
+    return;
+  }
+  if (!window.liff) {
+    showFatal('無法載入 LINE 元件，請確認網路連線後重新開啟。');
+    return;
+  }
+  try {
+    await liff.init({ liffId: CONFIG.LIFF_ID });
+    if (!liff.isLoggedIn()) {
+      liff.login({ redirectUri: location.href });
+      return;
+    }
+    if (!liff.getIDToken()) {
+      showFatal('無法取得 LINE 登入資訊，請關閉頁面後重新開啟。');
+      return;
+    }
+    try {
+      const f = await liff.getFriendship();
+      if (f && f.friendFlag === false) $('friend-banner').hidden = false;
+    } catch (_) { /* LIFF 未連結官方帳號時取不到好友狀態，略過 */ }
+    $('loading').hidden = true;
+    $('form').hidden = false;
+  } catch (err) {
+    showFatal('頁面載入失敗，請關閉後重新開啟。（' + (err && err.message ? err.message : err) + '）');
+  }
+}
+
+start();
+</script>
+</body>
+</html>
